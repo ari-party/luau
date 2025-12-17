@@ -34,6 +34,23 @@ static int luaB_print(lua_State* L)
     return 0;
 }
 
+static int luaB_warn(lua_State* L)
+{
+    // Simple warn function that prints to stderr or similar
+    int n = lua_gettop(L);
+    for (int i = 1; i <= n; i++)
+    {
+        size_t l;
+        const char* s = luaL_tolstring(L, i, &l);
+        if (i > 1)
+            writestring("\t", 1);
+        writestring(s, l);
+        lua_pop(L, 1);
+    }
+    writestring(" [WARN]\n", 8);
+    return 0;
+}
+
 static int luaB_tonumber(lua_State* L)
 {
     int base = luaL_optinteger(L, 2, 10);
@@ -469,7 +486,6 @@ static const luaL_Reg base_funcs[] = {
     {"getmetatable", luaB_getmetatable},
     {"next", luaB_next},
     {"newproxy", luaB_newproxy},
-    {"print", luaB_print},
     {"rawequal", luaB_rawequal},
     {"rawget", luaB_rawget},
     {"rawset", luaB_rawset},
@@ -483,6 +499,18 @@ static const luaL_Reg base_funcs[] = {
     {"typeof", luaB_typeof},
     {NULL, NULL},
 };
+
+static int luaB_libplaceholder_tostring(lua_State* L)
+{
+    LibPlaceholder* p = (LibPlaceholder*)lua_touserdata(L, 1);
+    if (p && lua_userdatatag(L, 1) == UTAG_LIB_PLACEHOLDER)
+    {
+        lua_pushfstring(L, "\xc2\xa7%s", p->name); // § + name
+        return 1;
+    }
+    luaL_error(L, "expected library placeholder");
+    return 0; // This should never be reached, but needed for C++
+}
 
 static void auxopen(lua_State* L, const char* name, lua_CFunction f, lua_CFunction u)
 {
@@ -511,6 +539,19 @@ int luaopen_base(lua_State* L)
 
     lua_pushcclosurek(L, luaB_xpcally, "xpcall", 0, luaB_xpcallcont);
     lua_setfield(L, -2, "xpcall");
+
+    // set up metatable for library placeholders
+    lua_createtable(L, 0, 1);
+    lua_pushcfunction(L, luaB_libplaceholder_tostring, "__tostring");
+    lua_setfield(L, -2, "__tostring");
+    lua_setuserdatametatable(L, UTAG_LIB_PLACEHOLDER);
+
+    // create placeholders for print and warn
+    lua_newlibplaceholder(L, "print");
+    lua_setglobal(L, "print");
+
+    lua_newlibplaceholder(L, "warn");
+    lua_setglobal(L, "warn");
 
     return 1;
 }

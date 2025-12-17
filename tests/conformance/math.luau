@@ -2,6 +2,12 @@
 -- This file is based on Lua 5.x tests -- https://github.com/lua/lua/tree/master/testes
 print("testing numbers and math lib")
 
+-- Test that libraries are placeholders
+assert(tostring(math) == "§math")
+assert(tostring(string) == "§string")
+local math = require(math)
+local string = require(string)
+
 do
   local a,b,c = "2", " 3e0 ", " 10  "
   assert(a+b == 5 and -b == -3 and b+"2" == 5 and "10"-c == 0)

@@ -1375,7 +1375,7 @@ void lua_concat(lua_State* L, int n)
 
 void* lua_newuserdatatagged(lua_State* L, size_t sz, int tag)
 {
-    api_check(L, unsigned(tag) < LUA_UTAG_LIMIT || tag == UTAG_PROXY);
+    api_check(L, unsigned(tag) < LUA_UTAG_LIMIT || tag == UTAG_PROXY || tag == UTAG_LIB_PLACEHOLDER);
     luaC_checkGC(L);
     luaC_threadbarrier(L);
     Udata* u = luaU_newudata(L, sz, tag);
@@ -1386,7 +1386,7 @@ void* lua_newuserdatatagged(lua_State* L, size_t sz, int tag)
 
 void* lua_newuserdatataggedwithmetatable(lua_State* L, size_t sz, int tag)
 {
-    api_check(L, unsigned(tag) < LUA_UTAG_LIMIT);
+    api_check(L, unsigned(tag) < LUA_UTAG_LIMIT || tag == UTAG_LIB_PLACEHOLDER);
     luaC_checkGC(L);
     luaC_threadbarrier(L);
     Udata* u = luaU_newudata(L, sz, tag);
@@ -1415,6 +1415,15 @@ void* lua_newuserdatadtor(lua_State* L, size_t sz, void (*dtor)(void*))
     setuvalue(L, L->top, u);
     api_incr_top(L);
     return u->data;
+}
+
+void* lua_newlibplaceholder(lua_State* L, const char* name)
+{
+    luaC_checkGC(L);
+    luaC_threadbarrier(L);
+    LibPlaceholder* p = (LibPlaceholder*)lua_newuserdatataggedwithmetatable(L, sizeof(LibPlaceholder), UTAG_LIB_PLACEHOLDER);
+    p->name = name;
+    return p;
 }
 
 void* lua_newbuffer(lua_State* L, size_t sz)

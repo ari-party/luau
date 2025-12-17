@@ -26,7 +26,19 @@ Builtin getBuiltin(AstExpr* node, const DenseHashMap<AstName, Global>& globals, 
     {
         if (AstExprGlobal* object = expr->expr->as<AstExprGlobal>())
         {
-            return getGlobalState(globals, object->name) == Global::Default ? Builtin{object->name, expr->index} : Builtin();
+            // Don't treat placeholder libraries as builtins
+            static const char* placeholderLibs[] = {"math", "string", "table", "os", "coroutine", "debug", "utf8", "bit32", "buffer", "vector", "print", "warn"};
+            bool isPlaceholder = false;
+            for (const char* lib : placeholderLibs)
+            {
+                if (object->name == lib)
+                {
+                    isPlaceholder = true;
+                    break;
+                }
+            }
+
+            return !isPlaceholder && getGlobalState(globals, object->name) == Global::Default ? Builtin{object->name, expr->index} : Builtin();
         }
         else
         {

@@ -270,6 +270,11 @@ typedef struct Udata
     alignas(8) char data[1];
 } Udata;
 
+typedef struct LibPlaceholder
+{
+    const char* name;
+} LibPlaceholder;
+
 typedef struct LuauBuffer
 {
     CommonHeader;

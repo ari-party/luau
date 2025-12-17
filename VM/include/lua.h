@@ -191,6 +191,8 @@ LUA_API void* lua_newuserdatatagged(lua_State* L, size_t sz, int tag);
 LUA_API void* lua_newuserdatataggedwithmetatable(lua_State* L, size_t sz, int tag); // metatable fetched with lua_getuserdatametatable
 LUA_API void* lua_newuserdatadtor(lua_State* L, size_t sz, void (*dtor)(void*));
 
+LUA_API void* lua_newlibplaceholder(lua_State* L, const char* name);
+
 LUA_API void* lua_newbuffer(lua_State* L, size_t sz);
 
 /*

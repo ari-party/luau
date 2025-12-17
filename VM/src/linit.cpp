@@ -24,9 +24,19 @@ void luaL_openlibs(lua_State* L)
     const luaL_Reg* lib = lualibs;
     for (; lib->func; lib++)
     {
-        lua_pushcfunction(L, lib->func, NULL);
-        lua_pushstring(L, lib->name);
-        lua_call(L, 1, 0);
+        if (lib->name[0] != '\0')
+        {
+            // For named libraries, create a placeholder instead of opening the library
+            lua_newlibplaceholder(L, lib->name);
+            lua_setglobal(L, lib->name);
+        }
+        else
+        {
+            // For the base library (empty name), open it normally
+            lua_pushcfunction(L, lib->func, NULL);
+            lua_pushstring(L, lib->name);
+            lua_call(L, 1, 0);
+        }
     }
 }
 
