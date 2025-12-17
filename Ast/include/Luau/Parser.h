@@ -8,6 +8,8 @@
 #include "Luau/StringUtils.h"
 #include "Luau/DenseHash.h"
 #include "Luau/Common.h"
+
+#include <string>
 #include "Luau/Cst.h"
 
 #include <initializer_list>
@@ -72,6 +74,8 @@ public:
         Allocator& allocator,
         ParseOptions options = ParseOptions()
     );
+
+    static std::string preprocessIncludes(const char* buffer, size_t bufferSize);
 
     static ParseNodeResult<AstExpr> parseExpr(
         const char* buffer,
@@ -488,6 +492,7 @@ private:
     ParseOptions options;
 
     Lexer lexer;
+    AstNameTable& names;
     Allocator& allocator;
 
     std::vector<Comment> commentLocations;

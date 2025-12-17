@@ -214,7 +214,10 @@ ParseResult Parser::parse(const char* buffer, size_t bufferSize, AstNameTable& n
 {
     LUAU_TIMETRACE_SCOPE("Parser::parse", "Parser");
 
-    Parser p(buffer, bufferSize, names, allocator, options);
+    // Preprocess buffer to handle --#include directives
+    std::string processedBuffer = preprocessIncludes(buffer, bufferSize);
+
+    Parser p(processedBuffer.c_str(), processedBuffer.size(), names, allocator, options);
 
     try
     {
@@ -300,6 +303,7 @@ ParseNodeResult<AstType> Parser::parseType(const char* buffer, size_t bufferSize
 Parser::Parser(const char* buffer, size_t bufferSize, AstNameTable& names, Allocator& allocator, const ParseOptions& options)
     : options(options)
     , lexer(buffer, bufferSize, names, options.parseFragment ? options.parseFragment->resumePosition : Position(0, 0))
+    , names(names)
     , allocator(allocator)
     , recursionCounter(0)
     , endMismatchSuspect(Lexeme(Location(), Lexeme::Eof))
@@ -383,6 +387,8 @@ AstStatBlock* Parser::parseBlockNoScope()
     TempVector<AstStat*> body(scratchStat);
 
     const Position prevPosition = lexer.previousLocation().end;
+
+    // Include directives are handled at the source level by the lexer preprocessing
 
     while (!blockFollow(lexer.current()))
     {
@@ -4549,6 +4555,50 @@ void Parser::nextLexeme()
 
         type = lexer.next(/* skipComments= */ false, /* updatePrevLocation= */ false).type;
     }
+}
+
+std::string Parser::preprocessIncludes(const char* buffer, size_t bufferSize)
+{
+    std::string result(buffer, bufferSize);
+    size_t pos = 0;
+
+    while ((pos = result.find("--#include", pos)) != std::string::npos)
+    {
+        // Find the end of the include directive (end of line)
+        size_t lineEnd = result.find('\n', pos);
+        if (lineEnd == std::string::npos)
+            lineEnd = result.size();
+
+        // Extract the include line
+        std::string includeLine = result.substr(pos, lineEnd - pos);
+
+        // Parse the library name (skip "--#include" and whitespace)
+        const char* text = includeLine.c_str() + 10; // Skip "--#include"
+        while (*text && isSpace(*text))
+            text++;
+
+        // Extract library name
+        const char* start = text;
+        while (*text && !isSpace(*text) && *text != '\n' && *text != '\r')
+            text++;
+
+        std::string library(start, text - start);
+
+        if (!library.empty())
+        {
+            // Replace the include line with: local lib = require("__internal:" + lib)
+            std::string replacement = "local " + library + " = require(\"__internal:" + library + "\")";
+            result.replace(pos, lineEnd - pos, replacement);
+            pos += replacement.size();
+        }
+        else
+        {
+            // Invalid include, skip it
+            pos = lineEnd;
+        }
+    }
+
+    return result;
 }
 
 } // namespace Luau

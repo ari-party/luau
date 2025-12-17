@@ -179,85 +179,23 @@ int lua_requireinternal(lua_State* L, const char* requirerChunkname)
 
     void* ctx = lua_tolightuserdata(L, lua_upvalueindex(2));
 
-    // Check if argument is a library placeholder
-    if (lua_isuserdata(L, 1))
-    {
-        LibPlaceholder* p = (LibPlaceholder*)lua_touserdata(L, 1);
-        // Check if this looks like a placeholder (has a name field)
-        if (p && p->name)
-        {
-            const char* libname = p->name;
-
-            // Handle special functions
-            if (strcmp(libname, "print") == 0)
-            {
-                // Create print function
-                lua_pushcfunction(L, [](lua_State* L) -> int {
-                    int n = lua_gettop(L);
-                    for (int i = 1; i <= n; i++)
-                    {
-                        size_t l;
-                        const char* s = luaL_tolstring(L, i, &l);
-                        if (i > 1) printf("\t");
-                        printf("%.*s", (int)l, s);
-                        lua_pop(L, 1);
-                    }
-                    printf("\n");
-                    return 0;
-                }, "print");
-                return 1;
-            }
-            else if (strcmp(libname, "warn") == 0)
-            {
-                // Create warn function
-                lua_pushcfunction(L, [](lua_State* L) -> int {
-                    int n = lua_gettop(L);
-                    printf("Warning: ");
-                    for (int i = 1; i <= n; i++)
-                    {
-                        size_t l;
-                        const char* s = luaL_tolstring(L, i, &l);
-                        if (i > 1) printf("\t");
-                        printf("%.*s", (int)l, s);
-                        lua_pop(L, 1);
-                    }
-                    printf("\n");
-                    return 0;
-                }, "warn");
-                return 1;
-            }
-
-            // Map library name to luaopen function
-            lua_CFunction openFunc = NULL;
-            if (strcmp(libname, LUA_COLIBNAME) == 0) openFunc = luaopen_coroutine;
-            else if (strcmp(libname, LUA_TABLIBNAME) == 0) openFunc = luaopen_table;
-            else if (strcmp(libname, LUA_OSLIBNAME) == 0) openFunc = luaopen_os;
-            else if (strcmp(libname, LUA_STRLIBNAME) == 0) openFunc = luaopen_string;
-            else if (strcmp(libname, LUA_MATHLIBNAME) == 0) openFunc = luaopen_math;
-            else if (strcmp(libname, LUA_DBLIBNAME) == 0) openFunc = luaopen_debug;
-            else if (strcmp(libname, LUA_UTF8LIBNAME) == 0) openFunc = luaopen_utf8;
-            else if (strcmp(libname, LUA_BITLIBNAME) == 0) openFunc = luaopen_bit32;
-            else if (strcmp(libname, LUA_BUFFERLIBNAME) == 0) openFunc = luaopen_buffer;
-            else if (strcmp(libname, LUA_VECLIBNAME) == 0) openFunc = luaopen_vector;
-
-            if (openFunc)
-            {
-                // Call the open function to create the library
-                lua_pushcfunction(L, openFunc, NULL);
-                lua_call(L, 0, 1); // Expect exactly 1 return value
-
-                // The table should be on the stack
-                if (lua_istable(L, -1))
-                {
-                    return 1;
-                }
-            }
-        }
-        // If it's not a valid placeholder, fall through to normal require
-    }
-
     // (1) path
     const char* path = luaL_checkstring(L, 1);
+
+    // Handle internal library requests (from --#include)
+    if (strncmp(path, "__internal:", 11) == 0)
+    {
+        const char* libname = path + 11;
+
+        // Look up from registry
+        lua_getfield(L, LUA_REGISTRYINDEX, libname);
+        if (!lua_isnil(L, -1))
+        {
+            return 1; // Found in registry
+        }
+
+        luaL_error(L, "internal library '%s' not found", libname);
+    }
 
     if (checkRegisteredModules(L, path) == 1)
         return 1;

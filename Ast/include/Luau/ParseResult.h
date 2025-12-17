@@ -50,6 +50,12 @@ struct HotComment
     std::string content;
 };
 
+struct IncludeDirective
+{
+    Location location;
+    std::string library;
+};
+
 struct Comment
 {
     Lexeme::Type type; // Comment, BlockComment, or BrokenComment

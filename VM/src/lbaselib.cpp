@@ -51,6 +51,69 @@ static int luaB_warn(lua_State* L)
     return 0;
 }
 
+static void setupBuiltinLibraries(lua_State* L)
+{
+    // Set up libraries in registry for --#include
+
+    // Math library
+    lua_pushcfunction(L, luaopen_math, nullptr);
+    lua_call(L, 0, 1);
+    lua_setfield(L, LUA_REGISTRYINDEX, "math");
+
+    // String library
+    lua_pushcfunction(L, luaopen_string, nullptr);
+    lua_call(L, 0, 1);
+    lua_setfield(L, LUA_REGISTRYINDEX, "string");
+
+    // Table library
+    lua_pushcfunction(L, luaopen_table, nullptr);
+    lua_call(L, 0, 1);
+    lua_setfield(L, LUA_REGISTRYINDEX, "table");
+
+    // OS library
+    lua_pushcfunction(L, luaopen_os, nullptr);
+    lua_call(L, 0, 1);
+    lua_setfield(L, LUA_REGISTRYINDEX, "os");
+
+    // Coroutine library
+    lua_pushcfunction(L, luaopen_coroutine, nullptr);
+    lua_call(L, 0, 1);
+    lua_setfield(L, LUA_REGISTRYINDEX, "coroutine");
+
+    // Debug library
+    lua_pushcfunction(L, luaopen_debug, nullptr);
+    lua_call(L, 0, 1);
+    lua_setfield(L, LUA_REGISTRYINDEX, "debug");
+
+    // UTF8 library
+    lua_pushcfunction(L, luaopen_utf8, nullptr);
+    lua_call(L, 0, 1);
+    lua_setfield(L, LUA_REGISTRYINDEX, "utf8");
+
+    // Bit32 library
+    lua_pushcfunction(L, luaopen_bit32, nullptr);
+    lua_call(L, 0, 1);
+    lua_setfield(L, LUA_REGISTRYINDEX, "bit32");
+
+    // Buffer library
+    lua_pushcfunction(L, luaopen_buffer, nullptr);
+    lua_call(L, 0, 1);
+    lua_setfield(L, LUA_REGISTRYINDEX, "buffer");
+
+    // Vector library
+    lua_pushcfunction(L, luaopen_vector, nullptr);
+    lua_call(L, 0, 1);
+    lua_setfield(L, LUA_REGISTRYINDEX, "vector");
+
+    // Print function
+    lua_pushcfunction(L, luaB_print, "print");
+    lua_setfield(L, LUA_REGISTRYINDEX, "print");
+
+    // Warn function
+    lua_pushcfunction(L, luaB_warn, "warn");
+    lua_setfield(L, LUA_REGISTRYINDEX, "warn");
+}
+
 static int luaB_tonumber(lua_State* L)
 {
     int base = luaL_optinteger(L, 2, 10);
@@ -552,6 +615,9 @@ int luaopen_base(lua_State* L)
 
     lua_newlibplaceholder(L, "warn");
     lua_setglobal(L, "warn");
+
+    // set up builtin libraries for --#include
+    setupBuiltinLibraries(L);
 
     return 1;
 }
